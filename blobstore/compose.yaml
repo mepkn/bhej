@@ -1,0 +1,19 @@
+# On the VPS in ~/drop-blobstore, managed from Dockhand.
+# .env next to this file (chmod 600, never committed):
+#   BLOB_TICKET_KEY=<same value as on the Convex production deployment>
+#   BLOB_USER=<uid:gid of pkn, owning ./files>, e.g. 1001:1001 (`id pkn`)
+services:
+  blobstore:
+    build: .
+    restart: unless-stopped
+    user: ${BLOB_USER:-1000:1000}
+    # Only Caddy (on the host) can reach it.
+    ports: ["127.0.0.1:8091:8091"]
+    environment:
+      BLOB_TICKET_KEY: ${BLOB_TICKET_KEY:?set in .env}
+    # Next to this file, owned by BLOB_USER: `mkdir -m 700 files` first.
+    volumes: ["./files:/data"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m

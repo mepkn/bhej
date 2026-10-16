@@ -1,0 +1,17 @@
+# /etc/caddy/sites/drop.caddy: replaces the standard SPA block (see the root CLAUDE.md).
+http://drop.pknspace.com:8080 {
+	# Dropped files, served by blobstore/ (Docker, 127.0.0.1:8091).
+	handle /files/* {
+		request_body {
+			max_size 101MB
+		}
+		reverse_proxy 127.0.0.1:8091
+	}
+
+	handle {
+		root * /var/www/drop
+		try_files {path} /index.html
+		encode gzip
+		file_server
+	}
+}
