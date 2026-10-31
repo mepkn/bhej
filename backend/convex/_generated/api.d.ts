@@ -18,7 +18,6 @@ import type * as lib_allowlist from "../lib/allowlist.js";
 import type * as lib_env from "../lib/env.js";
 import type * as lib_kunji from "../lib/kunji.js";
 import type * as lib_tickets from "../lib/tickets.js";
-import type * as migrations from "../migrations.js";
 import type * as otp from "../otp.js";
 
 import type {
@@ -38,7 +37,6 @@ declare const fullApi: ApiFromModules<{
   "lib/env": typeof lib_env;
   "lib/kunji": typeof lib_kunji;
   "lib/tickets": typeof lib_tickets;
-  migrations: typeof migrations;
   otp: typeof otp;
 }>;
 
