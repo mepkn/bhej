@@ -11,7 +11,8 @@ Send files and text between your own devices (phone, Mac, Windows) through your 
 - Image thumbnails, clickable links, one-tap copy for text
 - Uploads retry on flaky connections; a failed upload keeps a retry button
 - Drops are deleted after 7 days unless pinned
-- Sign-in: email + password, only for emails in `ALLOWED_EMAILS`
+- Sign-in: email + password, only for emails in `ALLOWED_EMAILS`; sign-up verifies the email with a
+  6-digit code, and "Forgot password?" resets it with a code by email
 
 ## Stack
 
@@ -59,6 +60,9 @@ See the `.env.example` in `backend/`, `web/` and `blobstore/`.
 - `scripts/deploy-blobstore.sh` reads `blobstore/.env.prod.local` (`DEPLOY_HOST`, `DEPLOY_PORT`,
   `BLOBSTORE_DIR=/home/pkn/drop-blobstore`). On the VPS that folder holds `.env` (`BLOB_TICKET_KEY`,
   `BLOB_USER`) and `files/`, where the dropped files live.
+- Code emails: `RESEND_API_KEY` on prod, set with `../scripts/set-resend-key.sh drop` (reads the key
+  from the clipboard; `../scripts/check-resend-keys.sh drop` checks it). Locally the codes are only logged
+  in the `convex dev` output.
 - Caddy: `/etc/caddy/sites/drop.caddy` is `blobstore/Caddyfile.snippet`. It sends `/files/*` to the blob
   service and serves the SPA with the usual `try_files {path} /index.html` fallback.
 
@@ -66,6 +70,8 @@ See the `.env.example` in `backend/`, `web/` and `blobstore/`.
 
 - **Auth:** Convex Auth with the Password provider. `ALLOWED_EMAILS` is checked at sign-up/sign-in and on
   every request (`requireUserId` in `backend/convex/lib/access.ts`). Each user sees only their own drops.
+  Sign-up sends a 6-digit code by email (`verify`), and "Forgot password?" sends one to reset (`reset`); both
+  come from `backend/convex/otp.ts` through Resend, from `Drop <noreply@send.pknspace.com>`.
 - **Files:** `drops.startUpload` creates the drop and signs a short-lived ticket. The browser PUTs the bytes to
   `/files/<id>` on the blob service (`blobstore/`), which checks the ticket's HMAC and writes the file once.
   `drops.finishUpload` then marks the drop ready and every device sees it. `drops.list` attaches a 24-hour
@@ -77,7 +83,7 @@ See the `.env.example` in `backend/`, `web/` and `blobstore/`.
   that never finished, then deletes their files from the blob service.
 - **Production env vars** (Convex): `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL=https://drop.pknspace.com`,
   `ALLOWED_EMAILS`, `BLOB_URL=https://drop.pknspace.com`, `BLOB_TICKET_KEY` (the same value as in the blob
-  service's `.env`).
+  service's `.env`), `RESEND_API_KEY`.
 - **Code map:** `backend/convex/drops.ts` (feed, uploads, cleanup), `backend/convex/lib/tickets.ts` +
   `blobstore/ticket.go` (the shared ticket format, tested against each other), `web/src/pages/FeedPage.tsx`,
   `web/src/components/DropItem.tsx`, `web/src/lib/uploads.ts`.
