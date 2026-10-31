@@ -13,6 +13,8 @@ Send files and text between your own devices (phone, Mac, Windows) through your 
 - Drops are deleted after 7 days unless pinned
 - Sign-in: email + password, only for emails in `ALLOWED_EMAILS`; sign-up verifies the email with a
   6-digit code, and "Forgot password?" resets it with a code by email
+- Tools for AI clients through [kunji](https://kunji.pknspace.com): `list_drops` and `get_drop` (read-only:
+  recent drops, a whole text or a file's 24-hour download link)
 
 ## Stack
 
@@ -63,6 +65,8 @@ See the `.env.example` in `backend/`, `web/` and `blobstore/`.
 - Code emails: `RESEND_API_KEY` on prod, set with `../scripts/set-resend-key.sh drop` (reads the key
   from the clipboard; `../scripts/check-resend-keys.sh drop` checks it). Locally the codes are only logged
   in the `convex dev` output.
+- kunji: register drop in kunji (Apps) with backend URL `https://<deployment>.convex.site`, then set
+  `KUNJI_SECRET` (shown once) and `KUNJI_URL` (kunji's `.convex.site` URL) on the prod deployment.
 - Caddy: `/etc/caddy/sites/drop.caddy` is `blobstore/Caddyfile.snippet`. It sends `/files/*` to the blob
   service and serves the SPA with the usual `try_files {path} /index.html` fallback.
 
@@ -83,7 +87,14 @@ See the `.env.example` in `backend/`, `web/` and `blobstore/`.
   that never finished, then deletes their files from the blob service.
 - **Production env vars** (Convex): `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL=https://drop.pknspace.com`,
   `ALLOWED_EMAILS`, `BLOB_URL=https://drop.pknspace.com`, `BLOB_TICKET_KEY` (the same value as in the blob
-  service's `.env`), `RESEND_API_KEY`.
-- **Code map:** `backend/convex/drops.ts` (feed, uploads, cleanup), `backend/convex/lib/tickets.ts` +
+  service's `.env`), `RESEND_API_KEY` (sends the codes; set with `../scripts/set-resend-key.sh drop`),
+  `KUNJI_SECRET` and `KUNJI_URL` (from drop's page in kunji).
+- **kunji tools:** `backend/convex/http.ts` adds kunji's `GET /kunji/tools`, `POST /kunji/access` and
+  `POST /kunji/call` next to the auth routes. `backend/convex/lib/kunji.ts` is the shared app contract (secret
+  check, input check, route wiring; copied between apps) and `backend/convex/kunji.ts` holds drop's tools. kunji
+  names the user by email; only a single verified, allowlisted `users` row counts, and each tool sees only that
+  user's drops.
+- **Code map:** `backend/convex/drops.ts` (feed, uploads, cleanup), `backend/convex/otp.ts` (code emails),
+  `backend/convex/kunji.ts` + `lib/kunji.ts` (kunji tools), `backend/convex/lib/tickets.ts` +
   `blobstore/ticket.go` (the shared ticket format, tested against each other), `web/src/pages/FeedPage.tsx`,
   `web/src/components/DropItem.tsx`, `web/src/lib/uploads.ts`.
