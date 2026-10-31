@@ -107,7 +107,7 @@ describe("GET /kunji/tools", () => {
     const { t } = await setup();
     const res = await t.fetch("/kunji/tools", { headers: { Authorization: `Bearer ${SECRET}` } });
     const tools = (await res.json()) as { name: string; inputSchema: { type: string } }[];
-    expect(tools.map((x) => x.name)).toEqual(["list_drops", "get_drop"]);
+    expect(tools.map((x) => x.name)).toEqual(["list_drops", "get_drop", "send_text", "set_drop_pinned"]);
     expect(tools.every((x) => x.inputSchema.type === "object" && /^[a-z][a-z0-9_]{0,63}$/.test(x.name))).toBe(true);
   });
 });
@@ -189,5 +189,26 @@ describe("POST /kunji/call", () => {
     for (const id of [theirs, uploading, "nope"]) {
       expect(await call(t, "get_drop", { id })).toMatchObject({ ok: false, error: { code: "tool_error", message: expect.stringMatching(/^No drop with id/) } });
     }
+  });
+
+  it("send_text adds a text drop from kunji, with the app's own limits", async () => {
+    const { t } = await setup();
+    const { result } = await call(t, "send_text", { text: "Call the bank at 4" });
+    expect(result).toMatchObject({ kind: "text", device: "AI (kunji)", preview: "Call the bank at 4", pinned: false });
+    expect((await call(t, "list_drops", { limit: 1 })).result.drops[0].id).toBe(result.id);
+    expect(await call(t, "send_text", { text: "  " })).toMatchObject({ ok: false, error: { code: "tool_error", message: "Nothing to send." } });
+    expect(await call(t, "send_text", { text: "a".repeat(100_001) })).toMatchObject({ ok: false, error: { code: "tool_error" } });
+  });
+
+  it("set_drop_pinned pins and unpins only the user's own drops", async () => {
+    const { t, link, theirs } = await setup();
+    const pinned = (await call(t, "set_drop_pinned", { id: link, pinned: true })).result;
+    expect(pinned).toMatchObject({ id: link, pinned: true, expiresAt: null, changed: true });
+    expect((await call(t, "set_drop_pinned", { id: link, pinned: true })).result.changed).toBe(false);
+    const unpinned = (await call(t, "set_drop_pinned", { id: link, pinned: false })).result;
+    expect(unpinned).toMatchObject({ pinned: false, changed: true });
+    expect(Date.parse(unpinned.createdAt)).toBeGreaterThanOrEqual(Date.parse(pinned.createdAt));
+    expect(await call(t, "set_drop_pinned", { id: theirs, pinned: true })).toMatchObject({ ok: false, error: { code: "tool_error" } });
+    expect(await call(t, "set_drop_pinned", { id: link, pinned: "yes" })).toMatchObject({ ok: false, error: { code: "bad_input" } });
   });
 });

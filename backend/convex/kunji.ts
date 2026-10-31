@@ -1,20 +1,22 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
-import { internalQuery } from "./_generated/server";
-import { KEEP_MS } from "./drops";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
+import { insertText, KEEP_MS, MAX_TEXT_CHARS, setDropPinned } from "./drops";
 import { findKunjiUser, type KunjiTool } from "./lib/kunji";
 import { blobUrl, issueTicket } from "./lib/tickets";
 
 // Drop's tools for kunji (kunji SPEC.md → App contract). They run as the user
-// kunji names and see only that user's drops. Read-only: listing drops and
-// reading one (a text in full, or a 24-hour download link for a file).
+// kunji names and see only that user's drops: list and read them, send a text
+// to the user's devices, and pin or unpin one. Nothing deletes or uploads files.
 
 const LIST_LIMIT = 20;
 const LIST_MAX = 50;
 const PREVIEW = 200;
 /** Longest text get_drop returns; longer ones are cut and marked truncated. */
 const TEXT_MAX = 100_000;
+/** The sending device shown on drops made through kunji. */
+const KUNJI_DEVICE = "AI (kunji)";
 
 export const access = internalQuery({
   args: { email: v.string() },
@@ -56,15 +58,20 @@ export const listDrops = internalQuery({
   },
 });
 
+/** The user's ready drop with this id; missing and other users' drops look the same. */
+async function ownDrop(ctx: QueryCtx, userId: Id<"users">, ref: string): Promise<Doc<"drops">> {
+  const id = ctx.db.normalizeId("drops", ref.trim());
+  const d = id === null ? null : await ctx.db.get(id);
+  if (d === null || d.userId !== userId || d.status !== "ready") {
+    throw new ConvexError(`No drop with id "${ref.trim()}". Use list_drops to find one.`);
+  }
+  return d;
+}
+
 export const getDrop = internalQuery({
   args: { userId: v.id("users"), id: v.string() },
   handler: async (ctx, { userId, id: ref }) => {
-    const id = ctx.db.normalizeId("drops", ref.trim());
-    const d = id === null ? null : await ctx.db.get(id);
-    // Missing and other users' drops look the same.
-    if (d === null || d.userId !== userId || d.status !== "ready") {
-      throw new ConvexError(`No drop with id "${ref.trim()}". Use list_drops to find one.`);
-    }
+    const d = await ownDrop(ctx, userId, ref);
     if (d.kind === "file") {
       const ticket = issueTicket({ op: "get", id: d._id, name: d.name, type: d.type }, Date.now());
       return { ...summary(d), url: `${blobUrl()}/files/${d._id}?t=${ticket}`, urlExpiresIn: "24 hours" };
@@ -77,6 +84,21 @@ export const getDrop = internalQuery({
       text: text.slice(0, TEXT_MAX),
       ...(text.length > TEXT_MAX && { truncated: true }),
     };
+  },
+});
+
+export const sendText = internalMutation({
+  args: { userId: v.id("users"), text: v.string() },
+  handler: async (ctx, { userId, text }) => summary((await ctx.db.get(await insertText(ctx, userId, text, KUNJI_DEVICE)))!),
+});
+
+export const setPinned = internalMutation({
+  args: { userId: v.id("users"), id: v.string(), pinned: v.boolean() },
+  handler: async (ctx, { userId, id, pinned }) => {
+    const d = await ownDrop(ctx, userId, id);
+    const changed = d.pinned !== pinned;
+    if (changed) await setDropPinned(ctx, d, pinned);
+    return { ...summary((await ctx.db.get(d._id))!), changed };
   },
 });
 
@@ -115,5 +137,36 @@ export const tools: KunjiTool[] = [
       additionalProperties: false,
     },
     handler: async (ctx, userId, input) => await ctx.runQuery(internal.kunji.getDrop, { userId, id: input.id as string }),
+  },
+  {
+    name: "send_text",
+    description:
+      "Send a piece of text (a note, a link, a code snippet) to the user's own devices through Drop: it shows up at " +
+      `once in the Drop feed on every device they are signed in on, sent from "${KUNJI_DEVICE}". At most ` +
+      `${MAX_TEXT_CHARS.toLocaleString("en")} characters; deleted after 7 days unless pinned. Returns the new drop.`,
+    inputSchema: {
+      type: "object",
+      properties: { text: { type: "string", description: "The text to send, as is." } },
+      required: ["text"],
+      additionalProperties: false,
+    },
+    handler: async (ctx, userId, input) => await ctx.runMutation(internal.kunji.sendText, { userId, text: input.text as string }),
+  },
+  {
+    name: "set_drop_pinned",
+    description:
+      "Pin a Drop item so it is kept past the usual 7 days, or unpin it (the 7 days then start again from now). " +
+      "Take the id from list_drops. Returns the drop and whether anything changed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "The drop's id from list_drops." },
+        pinned: { type: "boolean", description: "true to pin, false to unpin." },
+      },
+      required: ["id", "pinned"],
+      additionalProperties: false,
+    },
+    handler: async (ctx, userId, input) =>
+      await ctx.runMutation(internal.kunji.setPinned, { userId, id: input.id as string, pinned: input.pinned as boolean }),
   },
 ];

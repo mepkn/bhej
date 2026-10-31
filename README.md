@@ -13,8 +13,9 @@ Send files and text between your own devices (phone, Mac, Windows) through your 
 - Drops are deleted after 7 days unless pinned
 - Sign-in: email + password, only for emails in `ALLOWED_EMAILS`; sign-up verifies the email with a
   6-digit code, and "Forgot password?" resets it with a code by email
-- Tools for AI clients through [kunji](https://kunji.pknspace.com): `list_drops` and `get_drop` (read-only:
-  recent drops, a whole text or a file's 24-hour download link)
+- Tools for AI clients through [kunji](https://kunji.pknspace.com): `list_drops` and `get_drop` (recent
+  drops, a whole text or a file's 24-hour download link), `send_text` (to your devices, from "AI (kunji)") and
+  `set_drop_pinned`; nothing deletes drops or uploads files
 
 ## Stack
 
@@ -93,7 +94,8 @@ See the `.env.example` in `backend/`, `web/` and `blobstore/`.
   `POST /kunji/call` next to the auth routes. `backend/convex/lib/kunji.ts` is the shared app contract (secret
   check, input check, route wiring; copied between apps) and `backend/convex/kunji.ts` holds drop's tools. kunji
   names the user by email; only a single verified, allowlisted `users` row counts, and each tool sees only that
-  user's drops.
+  user's drops. `send_text` and `set_drop_pinned` share `insertText` / `setDropPinned` with the app's own
+  `drops.addText` / `drops.setPinned`, so the limits and the unpin-restarts-the-clock rule match.
 - **Code map:** `backend/convex/drops.ts` (feed, uploads, cleanup), `backend/convex/otp.ts` (code emails),
   `backend/convex/kunji.ts` + `lib/kunji.ts` (kunji tools), `backend/convex/lib/tickets.ts` +
   `blobstore/ticket.go` (the shared ticket format, tested against each other), `web/src/pages/FeedPage.tsx`,

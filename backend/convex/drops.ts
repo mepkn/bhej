@@ -7,7 +7,7 @@ import { blobUrl, issueTicket, MAX_FILE_BYTES } from "./lib/tickets";
 
 export const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const ABANDONED_UPLOAD_MS = 60 * 60 * 1000;
-const MAX_TEXT_CHARS = 100_000;
+export const MAX_TEXT_CHARS = 100_000;
 const FEED_SIZE = 200;
 
 const device = v.string();
@@ -47,23 +47,27 @@ export const list = query({
 export const addText = mutation({
   args: { text: v.string(), device },
   handler: async (ctx, { text, device }) => {
-    const userId = await requireUserId(ctx);
-    if (!text.trim()) throw new ConvexError("Nothing to send.");
-    if (text.length > MAX_TEXT_CHARS) throw new ConvexError("Text is too long; send it as a file.");
-    return await ctx.db.insert("drops", {
-      userId,
-      kind: "text",
-      status: "ready",
-      name: "",
-      size: new TextEncoder().encode(text).length,
-      type: "text/plain",
-      text,
-      device: device.slice(0, 40),
-      pinned: false,
-      createdAt: Date.now(),
-    });
+    return await insertText(ctx, await requireUserId(ctx), text, device);
   },
 });
+
+/** A text drop; shared with kunji's send_text. */
+export async function insertText(ctx: MutationCtx, userId: Id<"users">, text: string, device: string) {
+  if (!text.trim()) throw new ConvexError("Nothing to send.");
+  if (text.length > MAX_TEXT_CHARS) throw new ConvexError("Text is too long; send it as a file.");
+  return await ctx.db.insert("drops", {
+    userId,
+    kind: "text",
+    status: "ready",
+    name: "",
+    size: new TextEncoder().encode(text).length,
+    type: "text/plain",
+    text,
+    device: device.slice(0, 40),
+    pinned: false,
+    createdAt: Date.now(),
+  });
+}
 
 /** Reserves a drop and returns a ticket to PUT its bytes to /files/<id>. */
 export const startUpload = mutation({
@@ -99,11 +103,15 @@ export const finishUpload = mutation({
 export const setPinned = mutation({
   args: { id: v.id("drops"), pinned: v.boolean() },
   handler: async (ctx, { id, pinned }) => {
-    const drop = await getOwnedDrop(ctx, id);
-    // Unpinning restarts the clock, so an old drop isn't deleted at once.
-    await ctx.db.patch(drop._id, pinned ? { pinned } : { pinned, createdAt: Date.now() });
+    await setDropPinned(ctx, await getOwnedDrop(ctx, id), pinned);
   },
 });
+
+/** Shared with kunji's set_drop_pinned. */
+export async function setDropPinned(ctx: MutationCtx, drop: Doc<"drops">, pinned: boolean) {
+  // Unpinning restarts the clock, so an old drop isn't deleted at once.
+  await ctx.db.patch(drop._id, pinned ? { pinned } : { pinned, createdAt: Date.now() });
+}
 
 export const remove = mutation({
   args: { id: v.id("drops") },
