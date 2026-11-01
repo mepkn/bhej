@@ -1,4 +1,4 @@
-# On the VPS in ~/drop-blobstore, managed from Dockhand.
+# On the VPS in ~/bhej-blobstore, managed from Dockhand.
 # .env next to this file (chmod 600, never committed):
 #   BLOB_TICKET_KEY=<same value as on the Convex production deployment>
 #   BLOB_USER=<uid:gid of pkn, owning ./files>, e.g. 1001:1001 (`id pkn`)

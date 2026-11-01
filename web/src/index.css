@@ -34,7 +34,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-/* Drop: calm neutrals with a sky-blue accent; follows the system theme. */
+/* Bhej: calm neutrals with a sky-blue accent; follows the system theme. */
 :root {
   --radius: 0.75rem;
   --background: #f7f8fa;

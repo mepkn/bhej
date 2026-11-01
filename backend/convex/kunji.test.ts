@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.stubEnv("KUNJI_SECRET", SECRET);
   vi.stubEnv("ALLOWED_EMAILS", `${ME},stranger@example.com`);
   vi.stubEnv("BLOB_TICKET_KEY", btoa("k".repeat(32)));
-  vi.stubEnv("BLOB_URL", "https://drop.example.com/");
+  vi.stubEnv("BLOB_URL", "https://bhej.example.com/");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -181,7 +181,7 @@ describe("POST /kunji/call", () => {
     const { t, photo } = await setup();
     const { result } = await call(t, "get_drop", { id: photo });
     expect(result).toMatchObject({ kind: "file", name: "photo.png", urlExpiresIn: "24 hours" });
-    expect(result.url).toMatch(new RegExp(`^https://drop\\.example\\.com/files/${photo}\\?t=[\\w-]+\\.[\\w-]+$`));
+    expect(result.url).toMatch(new RegExp(`^https://bhej\\.example\\.com/files/${photo}\\?t=[\\w-]+\\.[\\w-]+$`));
   });
 
   it("get_drop refuses other users' drops, unfinished uploads and bad ids alike", async () => {

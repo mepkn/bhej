@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-URL="https://drop.pknspace.com"
+URL="https://bhej.pknspace.com"
 
 source scripts/load-env.sh
 

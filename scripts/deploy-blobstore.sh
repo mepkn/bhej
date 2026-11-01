@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds and (re)starts the blob service on the VPS with Docker Compose, in
-# BLOBSTORE_DIR (e.g. ~/drop-blobstore). Dockhand shows it as a stack.
+# BLOBSTORE_DIR (e.g. ~/bhej-blobstore). Dockhand shows it as a stack.
 # BLOBSTORE_DIR/.env (chmod 600) must hold BLOB_TICKET_KEY, the same value as
 # on the Convex production deployment; this script never uploads it.
 # Server details live in blobstore/.env.prod.local (git-ignored; see blobstore/.env.example).

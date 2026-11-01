@@ -1,4 +1,4 @@
-// Drop's service worker. Its one job is the Android share sheet: the manifest's
+// Bhej's service worker. Its one job is the Android share sheet: the manifest's
 // share_target POSTs the shared files and text to /share, which has no server
 // behind it. The worker keeps them in a cache and opens the app at
 // /?share=<id>; the app reads them from there (src/lib/share-inbox.ts) and

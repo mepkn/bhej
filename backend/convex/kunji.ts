@@ -6,7 +6,7 @@ import { insertText, KEEP_MS, MAX_TEXT_CHARS, setDropPinned } from "./drops";
 import { findKunjiUser, type KunjiTool } from "./lib/kunji";
 import { blobUrl, issueTicket } from "./lib/tickets";
 
-// Drop's tools for kunji (kunji SPEC.md → App contract). They run as the user
+// Bhej's tools for kunji (kunji SPEC.md → App contract). They run as the user
 // kunji names and see only that user's drops: list and read them, send a text
 // to the user's devices, and pin or unpin one. Nothing deletes or uploads files.
 
@@ -106,7 +106,7 @@ export const tools: KunjiTool[] = [
   {
     name: "list_drops",
     description:
-      "List the user's recent Drop items (files and texts they shared between their own devices), newest first. " +
+      "List the user's recent Bhej items (files and texts they shared between their own devices), newest first. " +
       "Drops are deleted after 7 days unless pinned. Each has an id, kind (text or file), the sending device, " +
       `when it was sent, pinned and expiresAt; texts add a preview (first ${PREVIEW} characters) and length, files ` +
       "add name, size in bytes and MIME type. Use get_drop with the id for a whole text or a file's download link.",
@@ -141,8 +141,8 @@ export const tools: KunjiTool[] = [
   {
     name: "send_text",
     description:
-      "Send a piece of text (a note, a link, a code snippet) to the user's own devices through Drop: it shows up at " +
-      `once in the Drop feed on every device they are signed in on, sent from "${KUNJI_DEVICE}". At most ` +
+      "Send a piece of text (a note, a link, a code snippet) to the user's own devices through Bhej: it shows up at " +
+      `once in the Bhej feed on every device they are signed in on, sent from "${KUNJI_DEVICE}". At most ` +
       `${MAX_TEXT_CHARS.toLocaleString("en")} characters; deleted after 7 days unless pinned. Returns the new drop.`,
     inputSchema: {
       type: "object",
@@ -155,7 +155,7 @@ export const tools: KunjiTool[] = [
   {
     name: "set_drop_pinned",
     description:
-      "Pin a Drop item so it is kept past the usual 7 days, or unpin it (the 7 days then start again from now). " +
+      "Pin a Bhej item so it is kept past the usual 7 days, or unpin it (the 7 days then start again from now). " +
       "Take the id from list_drops. Returns the drop and whether anything changed.",
     inputSchema: {
       type: "object",
