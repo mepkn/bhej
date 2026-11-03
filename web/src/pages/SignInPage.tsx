@@ -82,7 +82,7 @@ export function SignInPage() {
     <div className="min-h-dvh flex flex-col">
       <main className="flex-1 flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm rounded-2xl border bg-card p-6 sm:p-8 space-y-6 shadow-sm">
-          <img src="/favicon.svg?v=2" alt="" className="size-10" />
+          <img src="/favicon.svg?v=3" alt="" className="size-10" />
           <div className="space-y-1.5">
             <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
             <p className="text-sm text-muted-foreground">{codeStep ? `${description} (${email})` : description}</p>

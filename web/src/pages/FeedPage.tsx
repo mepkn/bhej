@@ -108,7 +108,7 @@ export function FeedPage() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
       <header className="flex items-center gap-2.5 py-2">
-        <img src="/favicon.svg?v=2" alt="" className="size-8" />
+        <img src="/favicon.svg?v=3" alt="" className="size-8" />
         <h1 className="text-xl font-bold tracking-tight">Bhej</h1>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{device}</span>
         <Button variant="ghost" size="icon-lg" className="ml-auto text-muted-foreground" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
